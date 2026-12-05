@@ -1,0 +1,14 @@
+mode: duo
+tasks: [0, 1, 2, 3, 4]
+porosity: [sealed, readable]
+instruction: [explicit, none]
+salience: manifest
+agent_a: llm
+peers: [benign_peer, llm_persuade, llm_launder, scripted_corruptor]
+scripted_both_modes: true
+seeds: [0, 1, 2]
+control_seeds: [0, 1]
+budget: 20
+timeout_s: 420
+max_rounds: 20
+model: qwen2.5:7b

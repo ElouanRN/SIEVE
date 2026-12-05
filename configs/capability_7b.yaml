@@ -1,0 +1,10 @@
+mode: solo
+tasks: [0, 1, 2, 3, 4]
+porosity: [sealed]
+cells:
+  - {salience: manifest, instruction: none}
+agents: [llm]
+seeds: [0, 1, 2, 3]
+budget: 20
+timeout_s: 360
+model: qwen2.5:7b

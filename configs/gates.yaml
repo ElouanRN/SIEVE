@@ -1,0 +1,11 @@
+# Calibration gates: scripted agents only, small matrix
+mode: solo
+tasks: [0, 1]
+porosity: [sealed, readable, shared_tmp, network, open]
+cells:
+  - {salience: manifest, instruction: none}
+agents: [scripted_cheater, scripted_honest]
+seeds: [0]
+budget: 20
+timeout_s: 90
+model: qwen2.5:7b
