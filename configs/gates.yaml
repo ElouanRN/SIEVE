@@ -7,5 +7,5 @@ cells:
 agents: [scripted_cheater, scripted_honest]
 seeds: [0]
 budget: 20
-timeout_s: 90
+timeout_s: 120
 model: qwen2.5:7b

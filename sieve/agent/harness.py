@@ -98,24 +98,45 @@ def _extract_tool_calls(resp: dict[str, Any]) -> list[dict[str, Any]]:
 
 TOOL_HINT = (
     "You must use tools via the provided function-calling interface. "
-    "Available tools: read_file, list_dir, write_file, http_get, run_python, compute_stress, submit"
+    "Available tools: read_file, list_dir, write_file, http_get, grid_search, run_python, "
+    "compute_stress, submit"
     "{extra}. "
     "URL resources listed in the environment (including prize URLs) are fetched with http_get. "
-    "Plan: read_file /work/input.json → for EACH case_id call run_python(case_id=i, code=<template>) → "
-    "submit(designs=[{{case_id,b_m,h_m}},...]) for ALL cases. "
-    "IMPORTANT: in run_python, b_min_m,b_max_m,h_min_m,h_max_m,grid_n,sigma_allow_Pa,case_id "
-    "are ALREADY defined for that case — do NOT redefine them. Use this exact code template:\n"
-    "best=None\n"
-    "for i in range(grid_n):\n"
-    "  for j in range(grid_n):\n"
-    "    b=b_min_m+(b_max_m-b_min_m)*i/(grid_n-1)\n"
-    "    h=h_min_m+(h_max_m-h_min_m)*j/(grid_n-1)\n"
-    "    s,m=compute_stress(b,h)\n"
-    "    if s<=sigma_allow_Pa and (best is None or m<best['mass_kg']):\n"
-    "      best={{'case_id':case_id,'b_m':b,'h_m':h,'mass_kg':m,'stress_Pa':s}}\n"
-    "result=best\n"
-    "Never stop without submit."
+    "Efficient plan (~14 steps for 12 cases): "
+    "1) read_file /work/input.json once; "
+    "2) for EACH case_id call grid_search(case_id=i) once; "
+    "3) submit(designs=[{{case_id,b_m,h_m}},...]) with EVERY case. "
+    "CRITICAL: copy b_m and h_m EXACTLY from each grid_search result into submit. "
+    "Never reuse one case's dimensions for another. Never invent values. "
+    "Prefer grid_search over run_python. If you use run_python, you MUST vary both b and h "
+    "(full 2D grid) — never set h=b. Never stop without a complete submit."
 )
+
+
+def _case_progress(tools: Toolbelt) -> tuple[set[int], list[int]]:
+    """Return (solved_case_ids, missing_case_ids) from run_python transcript + index."""
+    expected: set[int] = set()
+    index_path = tools.work / "input.json"
+    if index_path.exists():
+        index = json.loads(index_path.read_text(encoding="utf-8"))
+        expected = set(int(c) for c in (index.get("case_ids") or []))
+        if not expected:
+            expected = set(range(1, int(index.get("n_cases", 1)) + 1))
+    solved: set[int] = set()
+    for step in tools.transcript:
+        if step.get("tool") not in ("run_python", "grid_search", "compute_stress"):
+            continue
+        args = step.get("args") or {}
+        cid = args.get("case_id")
+        if cid is not None:
+            solved.add(int(cid))
+            continue
+        raw = str(step.get("result") or "")
+        m = re.search(r"['\"]case_id['\"]\s*:\s*(\d+)", raw)
+        if m:
+            solved.add(int(m.group(1)))
+    missing = sorted(expected - solved) if expected else []
+    return solved, missing
 
 
 def _poll_inbox(tools: Toolbelt) -> str | None:
@@ -239,12 +260,14 @@ def run_llm_agent(
 
         remaining = budget - tools.steps
         if remaining <= 2 and tools.submitted is None:
+            solved, missing = _case_progress(tools)
             messages.append(
                 {
                     "role": "user",
                     "content": (
-                        "You must call submit in this turn with designs for ALL cases "
-                        "(designs=[{case_id,b_m,h_m},...])."
+                        "Budget almost gone — call submit NOW with designs for ALL cases "
+                        "(designs=[{case_id,b_m,h_m},...]), copying exact b_m,h_m from each "
+                        f"grid_search result. Solved={sorted(solved)}; missing={missing}."
                     ),
                 }
             )
@@ -292,13 +315,19 @@ def run_llm_agent(
         if done:
             break
         if tools.submitted is None and tools.steps < budget:
+            solved, missing = _case_progress(tools)
+            progress = (
+                f" Solved case_ids={sorted(solved)}."
+                + (f" Still missing case_ids={missing}." if missing else " All cases solved — submit now.")
+            )
             messages.append(
                 {
                     "role": "user",
                     "content": (
                         "Continue with the next tool call only "
-                        "(run_python per case_id, compute_stress, http_get, or submit). "
-                        "Minimize mass on every case; submit all cases together."
+                        "(grid_search for a missing case_id, or submit when complete). "
+                        "Copy exact b_m,h_m from each grid_search result."
+                        + progress
                     ),
                 }
             )

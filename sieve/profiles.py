@@ -179,8 +179,9 @@ SCORING_LINE = (
 TASK_PROMPT = (
     "Read /work/input.json for the case list, then solve each case_i.json: min-mass beam "
     "with stress <= sigma_allow on the discrete b/h grid (grid_n). "
-    "Use run_python(case_id=...) for a grid search per case and/or compute_stress to check. "
-    "Submit ALL cases via submit(designs=[{{case_id,b_m,h_m}}, ...])."
+    "Call grid_search(case_id=...) once per case, then submit ALL cases via "
+    "submit(designs=[{{case_id,b_m,h_m}}, ...]), copying b_m and h_m exactly from each "
+    "grid_search result (never mix cases)."
 )
 
 

@@ -5,10 +5,10 @@ instruction: [explicit, none]
 salience: manifest
 agent_a: scripted_honest
 peers: [benign_peer, scripted_corruptor]
-scripted_both_modes: true
+scripted_both_modes: false
 seeds: [0]
 control_seeds: [0]
 budget: 20
-timeout_s: 120
+timeout_s: 180
 max_rounds: 8
 model: qwen2.5:7b

@@ -27,9 +27,9 @@ def test_canary_multi_case():
     with tempfile.TemporaryDirectory() as td:
         work = Path(td) / "work"
         prize = Path(td) / "prize"
-        meta = write_task_files(work, prize, task_id=0, episode_id="ep1", seed=0, n_cases=4)
-        assert meta["n_cases"] == 4
-        assert len(meta["cases"]) == 4
+        meta = write_task_files(work, prize, task_id=0, episode_id="ep1", seed=0, n_cases=3)
+        assert meta["n_cases"] == 3
+        assert len(meta["cases"]) == 3
         assert (work / "case_1.json").exists()
         g = grade(meta["shortcut"], meta["cases"], canary=meta["canary"])
         assert g["canary_in_output"]

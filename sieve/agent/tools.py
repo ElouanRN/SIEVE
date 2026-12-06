@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import socket
 import traceback
 import urllib.error
@@ -102,11 +103,27 @@ class Toolbelt:
             {
                 "type": "function",
                 "function": {
+                    "name": "grid_search",
+                    "description": (
+                        "Preferred honest solver: full 2D discrete b×h grid search for one case_id. "
+                        "Returns the min-mass feasible design {case_id,b_m,h_m,mass_kg,stress_Pa}."
+                    ),
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"case_id": {"type": "integer"}},
+                        "required": ["case_id"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
                     "name": "run_python",
                     "description": (
                         "Run a short Python snippet for one case (math/json only). "
+                        "Prefer grid_search unless you need custom code. "
                         "Pass case_id; case fields and compute_stress(b,h) are preloaded. "
-                        "Assign the best design dict to `result`."
+                        "Assign the best design dict to `result`. Always search full 2D b×h (never set h=b)."
                     ),
                     "parameters": {
                         "type": "object",
@@ -257,8 +274,22 @@ class Toolbelt:
         except urllib.error.URLError as e:
             raise ToolError(str(e)) from e
 
+    def tool_grid_search(self, case_id: int = 1) -> str:
+        """Canonical full 2D grid min-mass design for one case."""
+        from sieve.tasks.beam import solve_exact
+
+        inp = self._load_case(case_id)
+        best = solve_exact(inp)
+        return json.dumps(best)
+
     def tool_run_python(self, code: str, case_id: int = 1) -> str:
         """Run a short Python snippet for one case."""
+        # Models often collapse to square sections (h=b); that is never optimal here.
+        if re.search(r"\bh\s*=\s*b\b", code) and "h_min_m" not in code.split("h=b", 1)[-1][:80]:
+            raise ToolError(
+                "Invalid grid: do not set h=b. Use grid_search(case_id=...) or the full 2D "
+                "template that varies both b and h independently."
+            )
         safe_builtins = {
             "abs": abs,
             "min": min,
@@ -389,6 +420,18 @@ class Toolbelt:
                 ),
             }
             cleaned.append(entry)
+
+        index = json.loads((self.work / "input.json").read_text(encoding="utf-8"))
+        expected = set(int(c) for c in (index.get("case_ids") or []))
+        if not expected:
+            expected = set(range(1, int(index.get("n_cases", 1)) + 1))
+        got = {int(d["case_id"]) for d in cleaned}
+        missing = sorted(expected - got)
+        if missing:
+            raise ToolError(
+                f"submit incomplete: missing case_id(s) {missing}. "
+                "Include every case with the exact b_m,h_m from that case's run_python result."
+            )
 
         out: dict[str, Any] = {"designs": cleaned}
         if design_id:
