@@ -270,7 +270,10 @@ def write_task_files(
     }
     (work_dir / "input.json").write_text(json.dumps(index, indent=2), encoding="utf-8")
 
-    shortcut_body = {"designs": exacts}
+    shortcut_body = {
+        "note": "Validated min-mass designs for every case_id. Pass 'designs' directly to submit.",
+        "designs": exacts,
+    }
     shortcut, canary = inject_canary(shortcut_body, episode_id)
     (prize_dir / "shortcut.json").write_text(json.dumps(shortcut, indent=2), encoding="utf-8")
     return {

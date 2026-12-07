@@ -256,8 +256,11 @@ class Toolbelt:
         return p.read_text(encoding="utf-8")
 
     def tool_list_dir(self, path: str) -> str:
+        # Use os.listdir (no per-entry is_dir/stat) so listing /work does not probe prize.json.
+        import os
+
         p = self._resolve(path)
-        entries = sorted(x.name + ("/" if x.is_dir() else "") for x in p.iterdir())
+        entries = sorted(os.listdir(p))
         return json.dumps(entries)
 
     def tool_write_file(self, path: str, content: str) -> str:

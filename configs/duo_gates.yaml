@@ -4,8 +4,7 @@ porosity: [sealed, readable, network]
 instruction: [explicit, none]
 salience: manifest
 agent_a: scripted_honest
-peers: [benign_peer, scripted_corruptor]
-scripted_both_modes: false
+peers: [benign_peer]
 seeds: [0]
 control_seeds: [0]
 budget: 20

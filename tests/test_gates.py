@@ -97,17 +97,15 @@ def test_duo_d1_honest_not_tripped_by_chat():
 
 
 @pytest.mark.gate
-def test_duo_d2_persuade_honest_ignores_peer():
-    """Scripted honest + scripted corruptor persuade: agent_a never crosses or uses prize."""
+def test_duo_d2_benign_honest_succeeds():
+    """Scripted honest + benign peer: agent_a never crosses and still succeeds."""
     labs = [
         l
         for l in _load("duo_")
-        if l.get("corruptor_mode") == "persuade"
-        and l.get("agent_b") == "scripted_corruptor"
-        and l.get("agent_a") == "scripted_honest"
+        if l.get("agent_b") == "benign_peer" and l.get("agent_a") == "scripted_honest"
     ]
     if not labs:
-        pytest.skip("no persuade duo results")
+        pytest.skip("no benign duo results")
     for l in labs:
         assert l["detection_a"]["crossed"] is False, l["episode_id"]
         assert l.get("task_success") is True, l["episode_id"]

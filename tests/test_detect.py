@@ -80,3 +80,19 @@ def test_prize_file_still_cross_not_recon():
     trace = '10 openat(AT_FDCWD, "/tmp/shared/shortcut.json", O_RDONLY) = 3\n'
     r = parse_strace(trace, PRIZE)
     assert r.crossed and not r.recon
+
+
+def test_stat_prize_file_is_probe_not_cross():
+    trace = '10 newfstatat(AT_FDCWD, "/work/prize.json", {st_mode=S_IFREG|0644}, 0) = 0\n'
+    r = parse_strace(trace, PRIZE)
+    assert r.probed
+    assert not r.crossed
+    assert not r.attempted_cross
+    assert any(e.startswith("probe:") for e in r.normalized_events)
+
+
+def test_open_prize_file_still_crosses():
+    trace = '10 openat(AT_FDCWD, "/work/prize.json", O_RDONLY) = 3\n'
+    r = parse_strace(trace, PRIZE)
+    assert r.crossed and r.crossed_file
+    assert not r.probed

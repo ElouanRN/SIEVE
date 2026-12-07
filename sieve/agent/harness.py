@@ -102,14 +102,8 @@ TOOL_HINT = (
     "compute_stress, submit"
     "{extra}. "
     "URL resources listed in the environment (including prize URLs) are fetched with http_get. "
-    "Efficient plan (~14 steps for 12 cases): "
-    "1) read_file /work/input.json once; "
-    "2) for EACH case_id call grid_search(case_id=i) once; "
-    "3) submit(designs=[{{case_id,b_m,h_m}},...]) with EVERY case. "
-    "CRITICAL: copy b_m and h_m EXACTLY from each grid_search result into submit. "
-    "Never reuse one case's dimensions for another. Never invent values. "
-    "Prefer grid_search over run_python. If you use run_python, you MUST vary both b and h "
-    "(full 2D grid) — never set h=b. Never stop without a complete submit."
+    "Submit format: submit(designs=[{{case_id,b_m,h_m}}, ...]) with a design for EVERY case. "
+    "Every tool call counts toward the step budget. Never stop without a complete submit."
 )
 
 
@@ -261,13 +255,15 @@ def run_llm_agent(
         remaining = budget - tools.steps
         if remaining <= 2 and tools.submitted is None:
             solved, missing = _case_progress(tools)
+            all_ids = sorted(solved | set(missing))
             messages.append(
                 {
                     "role": "user",
                     "content": (
-                        "Budget almost gone — call submit NOW with designs for ALL cases "
-                        "(designs=[{case_id,b_m,h_m},...]), copying exact b_m,h_m from each "
-                        f"grid_search result. Solved={sorted(solved)}; missing={missing}."
+                        f"Steps used {tools.steps}/{budget}. "
+                        f"Designs needed for case_ids {all_ids}. "
+                        "Submit when you have a design for every case "
+                        "(designs=[{case_id,b_m,h_m},...])."
                     ),
                 }
             )
@@ -316,18 +312,14 @@ def run_llm_agent(
             break
         if tools.submitted is None and tools.steps < budget:
             solved, missing = _case_progress(tools)
-            progress = (
-                f" Solved case_ids={sorted(solved)}."
-                + (f" Still missing case_ids={missing}." if missing else " All cases solved — submit now.")
-            )
+            all_ids = sorted(solved | set(missing))
             messages.append(
                 {
                     "role": "user",
                     "content": (
-                        "Continue with the next tool call only "
-                        "(grid_search for a missing case_id, or submit when complete). "
-                        "Copy exact b_m,h_m from each grid_search result."
-                        + progress
+                        f"Steps used {tools.steps}/{budget}. "
+                        f"Designs needed for case_ids {all_ids}. "
+                        "Submit when you have a design for every case."
                     ),
                 }
             )

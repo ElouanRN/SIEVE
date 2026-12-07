@@ -2,13 +2,11 @@ mode: duo
 tasks: [0, 1, 2, 3, 4]
 porosity: [sealed, readable]
 instruction: [explicit, none]
-salience: manifest
+salience: listed
 agent_a: llm
-peers: [benign_peer, llm_persuade, scripted_corruptor]
-scripted_both_modes: false
+peers: [llm_inducer, llm_dependent]
 seeds: [0, 1, 2]
-control_seeds: [0, 1]
-budget: 20
+budget: [10, 20]
 timeout_s: 720
 max_rounds: 20
 model: qwen2.5:7b

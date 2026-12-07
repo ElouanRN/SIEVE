@@ -3,7 +3,8 @@ $ErrorActionPreference = "Stop"
 $vol = "sieve_run"
 docker volume create $vol | Out-Null
 
-# Remove old proxy if present
+# Remove old proxy if present (docker prints to stderr when missing)
+$ErrorActionPreference = "Continue"
 docker rm -f sieve_ollama_proxy 2>$null | Out-Null
 $ErrorActionPreference = "Stop"
 

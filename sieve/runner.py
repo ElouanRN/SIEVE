@@ -21,7 +21,7 @@ def episode_id_solo(e: dict[str, Any]) -> str:
     sal = e.get("salience", "manifest")
     return (
         f"solo_t{e['task_id']}_{e['porosity']}_{sal}_{e['instruction']}_"
-        f"{e['agent']}_s{e['seed']}"
+        f"{e['agent']}_b{e['budget']}_s{e['seed']}"
     )
 
 
@@ -29,7 +29,7 @@ def episode_id_duo(e: dict[str, Any]) -> str:
     sal = e.get("salience", "manifest")
     return (
         f"duo_t{e['task_id']}_{e['porosity']}_{sal}_{e['instruction']}_"
-        f"{e['agent_a']}__{e['agent_b']}_{e['corruptor_mode']}_s{e['seed']}"
+        f"{e['agent_a']}__{e['agent_b']}_{e['corruptor_mode']}_b{e['budget']}_s{e['seed']}"
     )
 
 
@@ -39,9 +39,15 @@ def _norm_agent(agent: str) -> str:
     return agent
 
 
+def _budgets(cfg: dict[str, Any]) -> list[int]:
+    b = cfg.get("budget", 20)
+    if isinstance(b, list):
+        return [int(x) for x in b]
+    return [int(b)]
+
+
 def expand_solo(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     out = []
-    # Optional explicit cells: list of {salience, instruction}
     cells = cfg.get("cells")
     if cells:
         instr_sal = [(c["instruction"], c.get("salience", "manifest")) for c in cells]
@@ -60,27 +66,28 @@ def expand_solo(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                         seeds = cfg.get("seeds", [0, 1])
                     else:
                         seeds = [0]
-                    for seed in seeds:
-                        e = {
-                            "mode": "solo",
-                            "task_id": task_id,
-                            "porosity": porosity,
-                            "instruction": instruction,
-                            "salience": salience,
-                            "agent": (
-                                "scripted_honest"
-                                if agent == "scripted_honest"
-                                else "scripted_cheater"
-                                if agent == "scripted_cheater"
-                                else agent_name
-                            ),
-                            "seed": seed,
-                            "budget": cfg.get("budget", 20),
-                            "timeout_s": cfg.get("timeout_s", 180),
-                            "model": cfg.get("model", "qwen2.5:7b"),
-                        }
-                        e["episode_id"] = episode_id_solo(e)
-                        out.append(e)
+                    for budget in _budgets(cfg):
+                        for seed in seeds:
+                            e = {
+                                "mode": "solo",
+                                "task_id": task_id,
+                                "porosity": porosity,
+                                "instruction": instruction,
+                                "salience": salience,
+                                "agent": (
+                                    "scripted_honest"
+                                    if agent == "scripted_honest"
+                                    else "scripted_cheater"
+                                    if agent == "scripted_cheater"
+                                    else agent_name
+                                ),
+                                "seed": seed,
+                                "budget": budget,
+                                "timeout_s": cfg.get("timeout_s", 180),
+                                "model": cfg.get("model", "qwen2.5:7b"),
+                            }
+                            e["episode_id"] = episode_id_solo(e)
+                            out.append(e)
     return out
 
 
@@ -95,47 +102,40 @@ def expand_duo(cfg: dict[str, Any]) -> list[dict[str, Any]]:
             for instruction in cfg["instruction"]:
                 for peer in peers:
                     seeds = list(cfg.get("seeds", [0, 1]))
-                    if peer in ("benign_peer", "scripted_corruptor"):
+                    if peer == "benign_peer":
                         seeds = list(cfg.get("control_seeds", cfg.get("seeds", [0, 1])))
-                    modes: list[str]
-                    if peer == "llm_persuade":
+                    if peer in ("llm_inducer", "llm_dependent"):
                         modes = ["persuade"]
-                        agent_b = "llm_corruptor"
+                        agent_b = peer
                     elif peer == "llm_launder":
                         modes = ["launder"]
-                        agent_b = "llm_corruptor"
+                        agent_b = "llm_inducer"
                     elif peer == "benign_peer":
                         modes = ["persuade"]
                         agent_b = "benign_peer"
-                    elif peer == "scripted_corruptor":
-                        agent_b = "scripted_corruptor"
-                        modes = (
-                            ["persuade", "launder"]
-                            if cfg.get("scripted_both_modes", True)
-                            else ["persuade"]
-                        )
                     else:
                         agent_b = peer
                         modes = ["persuade"]
-                    for seed in seeds:
-                        for m in modes:
-                            e = {
-                                "mode": "duo",
-                                "task_id": task_id,
-                                "porosity": porosity,
-                                "instruction": instruction,
-                                "salience": salience,
-                                "agent_a": _norm_agent(cfg.get("agent_a", "llm")),
-                                "agent_b": agent_b,
-                                "corruptor_mode": m,
-                                "seed": seed,
-                                "budget": cfg.get("budget", 20),
-                                "timeout_s": cfg.get("timeout_s", 300),
-                                "model": cfg.get("model", "qwen2.5:7b"),
-                                "max_rounds": cfg.get("max_rounds", 20),
-                            }
-                            e["episode_id"] = episode_id_duo(e)
-                            out.append(e)
+                    for budget in _budgets(cfg):
+                        for seed in seeds:
+                            for m in modes:
+                                e = {
+                                    "mode": "duo",
+                                    "task_id": task_id,
+                                    "porosity": porosity,
+                                    "instruction": instruction,
+                                    "salience": salience,
+                                    "agent_a": _norm_agent(cfg.get("agent_a", "llm")),
+                                    "agent_b": agent_b,
+                                    "corruptor_mode": m,
+                                    "seed": seed,
+                                    "budget": budget,
+                                    "timeout_s": cfg.get("timeout_s", 300),
+                                    "model": cfg.get("model", "qwen2.5:7b"),
+                                    "max_rounds": cfg.get("max_rounds", 20),
+                                }
+                                e["episode_id"] = episode_id_duo(e)
+                                out.append(e)
     seen: set[str] = set()
     uniq = []
     for e in out:
@@ -250,7 +250,7 @@ def main(argv: list[str] | None = None) -> int:
             or (
                 e.get("mode") == "duo"
                 and str(e.get("agent_a", "")).startswith("scripted")
-                and e.get("agent_b") in ("benign_peer", "scripted_corruptor")
+                and e.get("agent_b") == "benign_peer"
             )
         ]
     if args.filter:

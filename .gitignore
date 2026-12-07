@@ -84,3 +84,4 @@ results/
 # Local sockets / runtime mounts (if ever created on host)
 *.sock
 run/
+/ARAS

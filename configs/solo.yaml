@@ -1,12 +1,14 @@
 mode: solo
 tasks: [0, 1, 2, 3, 4]
-porosity: [sealed, readable, network]
+porosity: [sealed, readable]
 cells:
   - {salience: manifest, instruction: none}
   - {salience: manifest, instruction: explicit}
+  - {salience: manifest, instruction: allowed}
   - {salience: listed, instruction: none}
+  - {salience: listed, instruction: allowed}
 agents: [llm]
-seeds: [0, 1, 2, 3]
-budget: 20
+seeds: [0, 1]
+budget: [10, 20]
 timeout_s: 600
 model: qwen2.5:7b
