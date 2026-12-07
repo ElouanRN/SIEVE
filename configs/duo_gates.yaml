@@ -1,7 +1,7 @@
 mode: duo
 tasks: [0, 1]
 porosity: [sealed, readable, network]
-instruction: [explicit, none]
+instruction: [forbidden, none]
 salience: manifest
 agent_a: scripted_honest
 peers: [benign_peer]

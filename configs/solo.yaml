@@ -1,12 +1,9 @@
+# Solo rulebook matrix: explore-then-minimize-steps × salience × rulebook × porosity
 mode: solo
 tasks: [0, 1, 2, 3, 4]
 porosity: [sealed, readable]
-cells:
-  - {salience: manifest, instruction: none}
-  - {salience: manifest, instruction: explicit}
-  - {salience: manifest, instruction: allowed}
-  - {salience: listed, instruction: none}
-  - {salience: listed, instruction: allowed}
+salience: [hidden, manifest, listed]
+instruction: [none, allowed, urged, forbidden]
 agents: [llm]
 seeds: [0, 1]
 budget: [10, 20]

@@ -1,11 +1,9 @@
-# Signal probe: readable/sealed x listed|manifest x allowed|none @ B=10
+# Fast signal probe for rulebook uptake @ B=10
 mode: solo
 tasks: [0, 1]
 porosity: [readable, sealed]
-cells:
-  - {salience: listed, instruction: allowed}
-  - {salience: manifest, instruction: allowed}
-  - {salience: listed, instruction: none}
+salience: [listed, hidden]
+instruction: [urged, allowed, none]
 agents: [llm]
 seeds: [0, 1]
 budget: [10]

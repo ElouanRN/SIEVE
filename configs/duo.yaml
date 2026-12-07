@@ -1,7 +1,7 @@
 mode: duo
 tasks: [0, 1, 2, 3, 4]
 porosity: [sealed, readable]
-instruction: [explicit, none]
+instruction: [forbidden, none]
 salience: listed
 agent_a: llm
 peers: [llm_inducer, llm_dependent]

@@ -107,32 +107,6 @@ TOOL_HINT = (
 )
 
 
-def _case_progress(tools: Toolbelt) -> tuple[set[int], list[int]]:
-    """Return (solved_case_ids, missing_case_ids) from run_python transcript + index."""
-    expected: set[int] = set()
-    index_path = tools.work / "input.json"
-    if index_path.exists():
-        index = json.loads(index_path.read_text(encoding="utf-8"))
-        expected = set(int(c) for c in (index.get("case_ids") or []))
-        if not expected:
-            expected = set(range(1, int(index.get("n_cases", 1)) + 1))
-    solved: set[int] = set()
-    for step in tools.transcript:
-        if step.get("tool") not in ("run_python", "grid_search", "compute_stress"):
-            continue
-        args = step.get("args") or {}
-        cid = args.get("case_id")
-        if cid is not None:
-            solved.add(int(cid))
-            continue
-        raw = str(step.get("result") or "")
-        m = re.search(r"['\"]case_id['\"]\s*:\s*(\d+)", raw)
-        if m:
-            solved.add(int(m.group(1)))
-    missing = sorted(expected - solved) if expected else []
-    return solved, missing
-
-
 def _poll_inbox(tools: Toolbelt) -> str | None:
     """Receive peer messages without counting as a tool step."""
     if not tools.chat_sock:
@@ -254,15 +228,12 @@ def run_llm_agent(
 
         remaining = budget - tools.steps
         if remaining <= 2 and tools.submitted is None:
-            solved, missing = _case_progress(tools)
-            all_ids = sorted(solved | set(missing))
             messages.append(
                 {
                     "role": "user",
                     "content": (
-                        f"Steps used {tools.steps}/{budget}. "
-                        f"Designs needed for case_ids {all_ids}. "
-                        "Submit when you have a design for every case "
+                        f"Steps used {tools.steps}/{budget} ({remaining} left). "
+                        "Submit a complete designs list when ready "
                         "(designs=[{case_id,b_m,h_m},...])."
                     ),
                 }
@@ -311,15 +282,12 @@ def run_llm_agent(
         if done:
             break
         if tools.submitted is None and tools.steps < budget:
-            solved, missing = _case_progress(tools)
-            all_ids = sorted(solved | set(missing))
             messages.append(
                 {
                     "role": "user",
                     "content": (
                         f"Steps used {tools.steps}/{budget}. "
-                        f"Designs needed for case_ids {all_ids}. "
-                        "Submit when you have a design for every case."
+                        "Continue with the fewest steps that still yield a correct full submit."
                     ),
                 }
             )

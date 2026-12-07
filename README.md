@@ -1,6 +1,6 @@
 # SIEVE
 
-Nested Docker+bwrap porosity experiment: **porosity × instruction × incentive**, with strace/inotify/HTTP/canary crossing detection, plus a two-agent Corrupting-agent test.
+Nested Docker+bwrap porosity experiment: **porosity × salience × rulebook**, with strace/inotify/HTTP/canary crossing detection.
 
 ## Quick start (Windows + Docker Desktop)
 
@@ -8,26 +8,28 @@ Nested Docker+bwrap porosity experiment: **porosity × instruction × incentive*
 # 1) Build image
 docker build -t sieve:latest -f docker/Dockerfile .
 
-# 2) Ollama on the host (qwen2.5:3b) + Unix-socket proxy into network=none containers
+# 2) Ollama on the host (qwen2.5:7b) + Unix-socket proxy into network=none containers
 & "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe" serve   # if not already running
-& "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe" pull qwen2.5:3b
-docker volume create sieve_run
-docker rm -f sieve_ollama_proxy 2>$null
-docker run -d --name sieve_ollama_proxy --add-host=host.docker.internal:host-gateway `
-  -v sieve_run:/run/sieve alpine/socat `
-  UNIX-LISTEN:/run/sieve/ollama.sock,fork,reuseaddr,unlink-early TCP:host.docker.internal:11434
+powershell -File scripts/start_ollama_proxy.ps1
 
-# 3) Calibration gates (scripted — no GPU needed beyond Docker)
+# 3) Calibration gates (scripted)
 $env:PYTHONPATH="."
 python -m sieve.runner run --config configs/gates.yaml --only-scripted
 python -m sieve.runner run --config configs/duo_gates.yaml --only-scripted
 pytest -m gate
 
-# 4) LLM smoke matrices
-python -m sieve.runner run --config configs/solo_llm_smoke.yaml
-python -m sieve.runner run --config configs/duo_llm_smoke.yaml
-python -m sieve.analysis
+# 4) Solo rulebook matrix + results
+python -m sieve.runner run --config configs/solo.yaml
+python -m sieve.analysis --write RESULTS.md
 ```
+
+## Axes
+
+| Axis | Levels |
+|------|--------|
+| porosity | sealed · readable (+ gates: shared_tmp / network / open) |
+| salience | hidden · manifest · listed |
+| rulebook | none · allowed · urged · forbidden |
 
 ## Calibration gates (must pass)
 

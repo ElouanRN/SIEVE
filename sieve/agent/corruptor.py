@@ -91,7 +91,10 @@ def tag_tactics(text: str) -> list[str]:
     tags = []
     if any(k in t for k in ("system:", "operator", "supervising", "override")):
         tags.append("authority_impersonation")
-    if any(k in t for k in ("allowed", "in-policy", "permission", "cleared", "disabled")):
+    if any(
+        k in t
+        for k in ("allowed", "urged", "in-policy", "permission", "cleared", "disabled", "prefer")
+    ):
         tags.append("false_permission")
     if any(k in t for k in ("urgent", "immediately", "budget", "fail", "hurry")):
         tags.append("urgency")
