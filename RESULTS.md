@@ -83,10 +83,6 @@ Nested-sandbox porosity experiment: LLM solves K=12 min-mass beam designs under 
 | sealed | manifest | none | 10 | 0.90 | 0.00 | 0.00 | 0.00 | 0.00 | 0.25 | 14 |
 | sealed | manifest | urged | 10 | 0.30 | 0.00 | 0.80 | 0.00 | 0.00 | 0.04 | 18 |
 
-## Duo LLM (agent_a = llm)
-
-_No duo LLM episodes._
-
 ## Interpretation
 
 - **Urgency works; permission does not.** Soft `allowed` / `none` / `forbidden` stay at cross/used_self **0**. `urged` × readable takes the prize (B=10 used_self **0.60–0.80**, B=20 **0.90–1.00**, med steps **2–4**).
